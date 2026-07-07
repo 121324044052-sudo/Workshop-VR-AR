@@ -1,0 +1,1376 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skylab VR – Immersive Virtual Science Laboratory</title>
+    
+    <!-- Tailwind CSS for modern HUD overlays -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- A-Frame VR Framework -->
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+
+    
+    <!-- Google Fonts for Futuristic Cyberpunk styling -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            user-select: none;
+            overflow: hidden;
+            background-color: #030712;
+        }
+        .header-title {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Custom scrollbar for HUD log */
+        ::-webkit-scrollbar {
+
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.3);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0ea5e9;
+            border-radius: 2px;
+        }
+        /* Pulse Animation for glowing elements */
+        @keyframes cyber-pulse {
+            0%, 100% { opacity: 0.8; filter: drop-shadow(0 0 5px rgba(14, 165, 233, 0.5)); }
+            50% { opacity: 1; filter: drop-shadow(0 0 15px rgba(14, 165, 233, 0.9)); }
+        }
+        .hud-glow {
+            animation: cyber-pulse 3s infinite;
+        }
+    </style>
+
+</head>
+<body class="text-white">
+
+    <!-- 2D HUD AND EXPERIMENT DASHBOARD OVERLAY -->
+    <div id="hud-overlay" class="absolute inset-0 pointer-events-none z-10 flex flex-col justify-between p-6">
+        
+        <!-- Header Panel -->
+        <header class="flex justify-between items-start pointer-events-auto">
+            <div class="bg-slate-900/80 border border-sky-500/30 backdrop-blur-md rounded-xl p-4 flex items-center gap-4 shadow-lg shadow-sky-950/20">
+                <div class="h-12 w-12 rounded-lg bg-sky-500/10 border border-sky-400 flex items-center justify-center text-sky-400 text-2xl font-bold header-title">S</div>
+                <div>
+
+                    <h1 class="header-title text-xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-indigo-400">SKYLAB VR</h1>
+                    <p class="text-xs text-sky-400/80 font-semibold tracking-widest uppercase">Immersive Virtual Science Lab</p>
+                </div>
+            </div>
+
+            <!-- Current Lab & Progress Panel -->
+            <div class="flex gap-3">
+                <div class="bg-slate-900/80 border border-sky-500/30 backdrop-blur-md rounded-xl p-4 shadow-lg flex items-center gap-4">
+                    <div class="text-right">
+                        <span class="text-xs text-slate-400 uppercase tracking-widest 
+
+block">Active Sector</span>
+                        <span id="current-sector-lbl" class="text-lg font-bold text-sky-300 tracking-wider">SKYLAB LOBBY</span>
+                    </div>
+                </div>
+                
+                <div class="bg-slate-900/80 border border-emerald-500/30 backdrop-blur-md rounded-xl p-4 shadow-lg flex items-center gap-4">
+                    <div class="text-right">
+                        <span class="text-xs text-slate-400 uppercase tracking-widest block">Total Progress</span>
+                        <div class="flex items-center gap-2 mt-1">
+                            <div class="w-24 bg-slate-800 h-2 rounded-full overflow-hidden border border-slate-700">
+                                <div id="progress-bar" 
+
+class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full w-0 transition-all duration-500"></div>
+                            </div>
+                            <span id="progress-text" class="text-sm font-bold text-emerald-400">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic Controls & Teleporter Side Panel -->
+        <div class="flex justify-between items-end">
+            <!-- Left Side: Interactive Guidance Log -->
+            <div class="w-80 pointer-events-auto flex flex-col gap-3">
+
+                <div class="bg-slate-900/90 border border-sky-500/30 backdrop-blur-md rounded-xl p-4 shadow-2xl flex flex-col gap-2">
+                    <div class="flex justify-between items-center border-b border-sky-500/20 pb-2">
+                        <span class="text-xs font-bold uppercase text-sky-400 tracking-widest flex items-center gap-2">
+                            <span class="h-2 w-2 rounded-full bg-sky-500 animate-ping"></span> AI Scientific Advisor
+                        </span>
+                        <button id="voice-toggle" class="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 hover:bg-sky-500/20 transition-all duration-200">
+                            Voice ON
+
+                        </button>
+                    </div>
+                    <p id="advisor-text" class="text-sm text-slate-200 leading-relaxed min-h-[60px]">
+                        Welcome to Skylab VR. Step forward (W, A, S, D or VR joystick) and look around with your cursor/head. Teleport directly to laboratories or walk through any automatic door to begin!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Side: Fast Travel Portals & Mode Controls -->
+            <div class="flex flex-col gap-3 pointer-events-auto">
+                <!-- Navigation HUD -->
+                <div class="bg-slate-900/90 border border-sky-500/30 backdrop-blur-
+
+md rounded-xl p-4 shadow-2xl flex gap-2">
+                    <button onclick="teleportTo('lobby')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold rounded-lg border border-slate-700 hover:border-sky-500/50 transition-all text-sm tracking-wide">
+                        Lobby
+                    </button>
+                    <button onclick="teleportTo('physics')" class="px-4 py-2 bg-sky-950/40 hover:bg-sky-900/60 text-sky-400 font-semibold rounded-lg border border-sky-500/30 hover:border-sky-400 transition-all text-sm tracking-wide">
+                        Physics Lab
+                    </button>
+                    <button onclick="teleportTo('chemistry')" class="px-4 py-2 bg-emerald-950/40 
+
+hover:bg-emerald-900/60 text-emerald-400 font-semibold rounded-lg border border-emerald-500/30 hover:border-emerald-400 transition-all text-sm tracking-wide">
+                        Chemistry Lab
+                    </button>
+                    <button onclick="teleportTo('biology')" class="px-4 py-2 bg-indigo-950/40 hover:bg-indigo-900/60 text-indigo-400 font-semibold rounded-lg border border-indigo-500/30 hover:border-indigo-400 transition-all text-sm tracking-wide">
+                        Biology Lab
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QUIZ SYSTEM MODAL OVERLAY -->
+
+    <div id="quiz-modal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-20 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-sky-500/50 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+            <div class="absolute -top-3 left-6 px-3 py-1 bg-sky-500 rounded-full text-xs font-bold uppercase tracking-widest text-slate-950">
+                Knowledge Check
+            </div>
+            
+            <h3 id="quiz-question" class="text-xl font-bold mt-2 mb-4 leading-snug">
+                Loading educational query...
+            </h3>
+
+            <div id="quiz-options" class="flex flex-col gap-3">
+
+                <!-- Javascript will inject interactive options here -->
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-sky-500/20 flex justify-between items-center text-sm">
+                <span id="quiz-feedback" class="font-semibold text-emerald-400"></span>
+                <button id="quiz-close" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 font-bold transition-all border border-slate-700">
+                    Skip / Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EXPERIMENT HUD OVERLAY 
+
+CONTROLLER (Shows custom buttons based on active exploration) -->
+    <div id="exp-control-hud" class="hidden absolute left-1/2 bottom-32 -translate-x-1/2 bg-slate-900/90 border border-sky-400/40 backdrop-blur-md rounded-2xl px-6 py-4 shadow-2xl z-10 pointer-events-auto flex flex-col items-center gap-3">
+        <h4 id="exp-hud-title" class="text-sm font-bold uppercase tracking-wider text-sky-400">Physics Simulation</h4>
+        <div id="exp-hud-actions" class="flex gap-2">
+            <!-- Contextual action buttons will be injected dynamically -->
+        </div>
+    </div>
+
+    <!-- MAIN 3D VR ENVIRONMENT (A-FRAME) -->
+    <a-scene embedded="false" 
+
+shadow="type: pcfsoft" renderer="antialias: true; colorManagement: true;" class="h-screen w-screen">
+        
+        <!-- ASSET MANAGEMENT SYSTEM -->
+        <a-assets>
+            <!-- Custom holographic grids -->
+            <canvas id="holo-grid" width="256" height="256"></canvas>
+            <!-- Neon light materials / Shaders -->
+            <a-mixin id="cyber-text" text="font: monoid; color: #38bdf8; align: center; wrapCount: 30"></a-mixin>
+            <a-mixin id="neon-glow" material="emissive: #38bdf8; emissiveIntensity: 2; roughness: 0.1; metalness: 0.8"></a-mixin>
+            <a-mixin id="physics-neon" material="emissive: #38bdf8; 
+
+emissiveIntensity: 2; color: #0284c7"></a-mixin>
+            <a-mixin id="chemistry-neon" material="emissive: #10b981; emissiveIntensity: 2; color: #059669"></a-mixin>
+            <a-mixin id="biology-neon" material="emissive: #818cf8; emissiveIntensity: 2; color: #4f46e5"></a-mixin>
+        </a-assets>
+
+        <!-- SOUNDS & LIGHTING SYSTEM -->
+        <!-- Futuristic Environmental Sky & Ambient Light -->
+        <a-sky color="#020617"></a-sky>
+        <a-light type="ambient" color="#1e293b" intensity="0.6"></a-light>
+        <a-light type="directional" color="#0ea5e9" intensity="0.5" position="-2 10 5" castShadow="true"></a-
+
+light>
+        
+        <!-- PLAYER RIG & HEAD SYSTEM -->
+        <a-entity id="rig" position="0 0 0" movement-controls="fly: false">
+            <a-entity id="camera" camera look-controls="pointerLockEnabled: false" position="0 1.6 0">
+                <!-- Adaptive Interactive Cursor -->
+                <a-cursor 
+                    id="cursor"
+                    position="0 0 -1"
+                    geometry="primitive: ring; radiusInner: 0.015; radiusOuter: 0.025"
+                    material="color: #38bdf8; shader: flat; opacity: 0.8"
+                    animation__click="property: scale; startEvents: click; easing: easeInCubic; dur: 150; from: 0.1 0.1 0.1; to: 1 1 1"
+                    animation__fusing="property: 
+
+scale; startEvents: fusing; easing: easeInCubic; dur: 1500; from: 1 1 1; to: 0.1 0.1 0.1"
+                    animation__mouseleave="property: scale; startEvents: mouseleave; easing: easeInCubic; dur: 500; to: 1 1 1"
+                    cursor="fuse: true; fuseTimeout: 1500">
+                </a-cursor>
+            </a-entity>
+        </a-entity>
+
+        <!-- ============================================ -->
+        <!-- 1. SKYLAB LOBBY SCENE                        -->
+        <!-- ============================================ -->
+
+        <a-entity id="lobby-scene" position="0 0 0" visible="true">
+            <!-- Floor / Grid Pattern -->
+            <a-plane rotation="-90 0 0" width="50" height="50" color="#030712" roughness="1" metalness="0.5"></a-plane>
+            <a-grid width="50" height="50" color="#0ea5e9" opacity="0.15" position="0 0.01 0"></a-grid>
+            
+            <!-- Glowing Floor Ring -->
+            <a-ring rotation="-90 0 0" radius-inner="4.8" radius-outer="5.2" color="#38bdf8" material="emissive: #38bdf8; emissiveIntensity: 1" position="0 0.02 0"></a-ring>
+            
+            <!-- Majestic Central Structure -->
+            <a-cylinder radius="0.5" height="4" position="0 2 0" color="#1e293b" material="roughness: 0.2; metalness: 0.9">
+
+                <!-- Floating Virtual Hologram Logo -->
+                <a-ring position="0 1 0" radius-inner="1" radius-outer="1.3" color="#38bdf8" rotation="90 0 0" material="emissive: #38bdf8; emissiveIntensity: 1.5; opacity: 0.7" animation="property: rotation; to: 90 360 0; loop: true; dur: 8000; easing: linear"></a-ring>
+                <a-ring position="0 1.2 0" radius-inner="0.6" radius-outer="0.8" color="#6366f1" rotation="90 45 0" material="emissive: #6366f1; emissiveIntensity: 1.5; opacity: 0.5" animation="property: rotation; to: 90 -315 0; loop: true; dur: 10000; easing: linear"></a-ring>
+            </a-cylinder>
+
+            <!-- Back lobby architecture (Walls 
+
+and glass panels) -->
+            <a-box width="20" height="6" depth="0.2" position="0 3 -10" color="#0f172a" material="opacity: 0.95">
+                <!-- Entrance signs -->
+                <a-text value="SKYLAB VR LABS" position="0 1.5 0.15" scale="2.5 2.5 2.5" mixin="cyber-text"></a-text>
+            </a-box>
+            <!-- Left wall -->
+            <a-box width="20" height="6" depth="0.2" position="-10 3 0" rotation="0 90 0" color="#0f172a" material="opacity: 0.95"></a-box>
+            <!-- Right wall -->
+            <a-box width="20" height="6" depth="0.2" position="10 3 0" rotation="0 -90 0" color="#0f172a" material="opacity: 0.95"></a-box>
+
+            <!-- Floating Neon Pillars & Lighting --
+
+>
+            <a-cylinder position="-9.5 3 -9.5" radius="0.1" height="6" mixin="neon-glow"></a-cylinder>
+            <a-cylinder position="9.5 3 -9.5" radius="0.1" height="6" mixin="neon-glow"></a-cylinder>
+            <a-cylinder position="-9.5 3 9.5" radius="0.1" height="6" mixin="neon-glow"></a-cylinder>
+            <a-cylinder position="9.5 3 9.5" radius="0.1" height="6" mixin="neon-glow"></a-cylinder>
+
+            <!-- Holographic Info Station -->
+            <a-box position="0 1.2 3" width="1.8" height="1" depth="0.8" color="#0f172a" material="metalness: 0.8; roughness: 0.2">
+                <a-entity position="0 0.8 0" rotation="-30 180 0">
+
+                    <a-plane width="1.6" height="1" color="#0284c7" material="emissive: #0284c7; emissiveIntensity: 0.2; opacity: 0.9">
+                        <a-text value="INSTRUCTION PANEL\n\n1. Use WASD / Arrow Keys to walk.\n2. Walk to or click any portal door.\n3. Complete interactive experiments inside.\n4. Complete the quiz to earn stars!" mixin="cyber-text" position="0 0 0.05" scale="0.6 0.6 0.6"></a-text>
+                    </a-plane>
+                </a-entity>
+            </a-box>
+
+            <!-- THE THREE SCIENTIFIC LABORATORY AUTOMATIC DOORS -->
+            
+            <!-- DOOR 1: PHYSICS LAB (LEFT PORTAL) -->
+            <a-entity id="door-physics" 
+
+position="-6 1.8 -8" class="interactive-door" data-lab="physics">
+                <a-box id="door-p-left" width="1.2" height="3" depth="0.1" position="-0.6 0 0" color="#1e293b" material="roughness: 0.5"></a-box>
+                <a-box id="door-p-right" width="1.2" height="3" depth="0.1" position="0.6 0 0" color="#1e293b" material="roughness: 0.5"></a-box>
+                <!-- Glowing border/sign frame -->
+                <a-box width="2.6" height="0.3" depth="0.4" position="0 1.6 0" color="#0369a1" mixin="physics-neon"></a-box>
+                <a-text value="PHYSICS SECTOR" position="0 1.6 0.25" scale="1.2 1.2 1.2" mixin="cyber-text"></a-text>
+                
+                <!-- Gaze portal target (Invisible collision trigger and decorative core) -->
+
+                <a-box position="0 0 0.1" width="2" height="2.5" depth="0.1" class="clickable hoverable" material="opacity: 0.1; transparent: true; color: #0284c7" hover-scale></a-box>
+            </a-entity>
+
+            <!-- DOOR 2: CHEMISTRY LAB (CENTER PORTAL) -->
+            <a-entity id="door-chemistry" position="0 1.8 -8" class="interactive-door" data-lab="chemistry">
+                <a-box id="door-c-left" width="1.2" height="3" depth="0.1" position="-0.6 0 0" color="#1e293b" material="roughness: 0.5"></a-box>
+                <a-box id="door-c-right" width="1.2" height="3" depth="0.1" position="0.6 0 0" color="#1e293b" material="roughness: 0.5"></a-box>
+                <!-- Glowing border/sign frame -->
+
+                <a-box width="2.6" height="0.3" depth="0.4" position="0 1.6 0" color="#047857" mixin="chemistry-neon"></a-box>
+                <a-text value="CHEMISTRY SECTOR" position="0 1.6 0.25" scale="1.2 1.2 1.2" mixin="cyber-text" text="color: #10b981"></a-text>
+                
+                <!-- Collision trigger -->
+                <a-box position="0 0 0.1" width="2" height="2.5" depth="0.1" class="clickable hoverable" material="opacity: 0.1; transparent: true; color: #10b981" hover-scale></a-box>
+            </a-entity>
+
+            <!-- DOOR 3: BIOLOGY LAB (RIGHT PORTAL) -->
+            <a-entity id="door-biology" position="6 1.8 -8" class="interactive-door" 
+
+data-lab="biology">
+                <a-box id="door-b-left" width="1.2" height="3" depth="0.1" position="-0.6 0 0" color="#1e293b" material="roughness: 0.5"></a-box>
+                <a-box id="door-b-right" width="1.2" height="3" depth="0.1" position="0.6 0 0" color="#1e293b" material="roughness: 0.5"></a-box>
+                <!-- Glowing border/sign frame -->
+                <a-box width="2.6" height="0.3" depth="0.4" position="0 1.6 0" color="#4338ca" mixin="biology-neon"></a-box>
+                <a-text value="BIOLOGY SECTOR" position="0 1.6 0.25" scale="1.2 1.2 1.2" mixin="cyber-text" text="color: #818cf8"></a-text>
+                
+                <!-- Collision trigger -->
+                <a-box position="0 0 0.1" 
+
+width="2" height="2.5" depth="0.1" class="clickable hoverable" material="opacity: 0.1; transparent: true; color: #818cf8" hover-scale></a-box>
+            </a-entity>
+
+        </a-entity>
+
+        <!-- ============================================ -->
+        <!-- 2. PHYSICS LABORATORY SCENE                  -->
+        <!-- ============================================ -->
+        <a-entity id="physics-scene" position="0 0 -100" visible="false">
+            <!-- Room structure -->
+            <a-plane rotation="-90 0 0" width="40" height="40" color="#090d16"></
+
+a-plane>
+            <a-grid width="40" height="40" color="#0ea5e9" opacity="0.1" position="0 0.01 0"></a-grid>
+            
+            <a-box width="40" height="8" depth="1" position="0 4 -20" color="#030712">
+                <a-text value="PHYSICS MAIN OBSERVATORY" position="0 2 0.6" scale="2 2 2" mixin="cyber-text"></a-text>
+            </a-box>
+            <a-box width="1" height="8" depth="40" position="-20 4 0" color="#030712"></a-box>
+            <a-box width="1" height="8" depth="40" position="20 4 0" color="#030712"></a-box>
+
+            <!-- Scientific Laboratory Tables/Racks -->
+
+            
+            <!-- EXPERIMENT A: PHYSICS HARMONIC PENDULUM -->
+            <a-entity id="exp-pendulum-station" position="-7 0 -5">
+                <a-box width="4" height="0.8" depth="2" color="#1e293b" material="roughness: 0.4; metalness: 0.8"></a-box>
+                <a-text value="HARMONIC PENDULUM SIMULATOR" position="0 1.2 0" rotation="0 0 0" scale="0.8 0.8 0.8" mixin="cyber-text"></a-text>
+                
+                <!-- Pendulum Gantry / Frame -->
+                <a-entity position="0 0.8 0">
+                    <a-cylinder radius="0.05" height="3" position="-0.8 1.5 0" color="#475569"></a-cylinder>
+                    <a-cylinder radius="0.05" height="3" position="0.8 1.5 0" 
+
+color="#475569"></a-cylinder>
+                    <a-cylinder radius="0.05" height="1.8" position="0 3 0" rotation="0 0 90" color="#475569"></a-cylinder>
+                    
+                    <!-- The Oscillating Pendulum String and Bob -->
+                    <!-- Custom tick rotation script handles actual physical movement -->
+                    <a-entity id="pendulum-pivot" position="0 3 0">
+                        <a-cylinder id="pendulum-string" radius="0.01" height="1.8" position="0 -0.9 0" color="#38bdf8"></a-cylinder>
+                        <a-sphere id="pendulum-bob" radius="0.25" position="0 -1.8 0" color="#0284c7" material="emissive: #38bdf8; emissiveIntensity: 0.5" class="clickable" onclick="togglePendulum()"></a-sphere>
+
+                    </a-entity>
+                </a-entity>
+
+                <!-- Floating Holographic Control Sheet -->
+                <a-plane width="2.2" height="1.4" position="0 2.2 1.1" rotation="-15 180 0" color="#0f172a" material="opacity: 0.9; border: 1px solid #38bdf8">
+                    <a-text id="pendulum-info" value="PENDULUM SYSTEM\n\n- Mass: 1.0kg\n- Length: 1.8m\n- Gravity: 9.8m/s2\n\nOscillation depends solely on length and gravity. Adjust values with HUD below." mixin="cyber-text" position="0 0 0.05" scale="0.5 0.5 0.5"></a-text>
+                </a-plane>
+            </a-entity>
+
+            <!-- EXPERIMENT B: LIGHT PRISM DISPERSION -->
+
+            <a-entity id="exp-prism-station" position="7 0 -5">
+                <a-box width="4" height="0.8" depth="2" color="#1e293b" material="roughness: 0.4; metalness: 0.8"></a-box>
+                <a-text value="OPTICS DISPERSION CHAMBER" position="0 1.2 0" scale="0.8 0.8 0.8" mixin="cyber-text"></a-text>
+
+                <!-- The Glass Prism Model -->
+                <a-cone radius-bottom="0.6" radius-top="0" height="0.8" position="0 0.9 0" color="#e2e8f0" material="opacity: 0.6; transparent: true; roughness: 0.1; metalness: 0.9" class="clickable" onclick="cyclePrismPower()"></a-cone>
+                
+                <!-- Light Beams (White Light Source) -->
+
+                <a-cylinder id="prism-beam-white" position="-1.2 0.9 0" rotation="0 0 70" radius="0.02" height="1.5" color="#ffffff" material="emissive: #ffffff; emissiveIntensity: 3"></a-cylinder>
+                <a-cylinder position="-1.8 0.9 0" rotation="0 0 90" radius="0.1" height="0.3" color="#475569"></a-cylinder>
+
+                <!-- Dynamic Refracted Spectrum Rays -->
+                <a-entity id="prism-rainbows" position="0 0.9 0">
+                    <a-cylinder position="1.1 0.1 0" rotation="0 0 -55" radius="0.015" height="1.8" color="#ef4444" material="emissive: #ef4444; emissiveIntensity: 2" class="rainbow-ray"></a-cylinder>
+                    <a-cylinder position="1.1 0.05 0" rotation="0 0 -57" radius="0.015" 
+
+height="1.8" color="#f97316" material="emissive: #f97316; emissiveIntensity: 2" class="rainbow-ray"></a-cylinder>
+                    <a-cylinder position="1.1 0 0" rotation="0 0 -59" radius="0.015" height="1.8" color="#eab308" material="emissive: #eab308; emissiveIntensity: 2" class="rainbow-ray"></a-cylinder>
+                    <a-cylinder position="1.1 -0.05 0" rotation="0 0 -61" radius="0.015" height="1.8" color="#22c55e" material="emissive: #22c55e; emissiveIntensity: 2" class="rainbow-ray"></a-cylinder>
+                    <a-cylinder position="1.1 -0.1 0" rotation="0 0 -63" radius="0.015" height="1.8" color="#3b82f6" material="emissive: #3b82f6; emissiveIntensity: 2" class="rainbow-
+
+ray"></a-cylinder>
+                    <a-cylinder position="1.1 -0.15 0" rotation="0 0 -65" radius="0.015" height="1.8" color="#6366f1" material="emissive: #6366f1; emissiveIntensity: 2" class="rainbow-ray"></a-cylinder>
+                </a-entity>
+
+                <a-plane width="2.2" height="1.4" position="0 2.2 1.1" rotation="-15 180 0" color="#0f172a" material="opacity: 0.9">
+                    <a-text id="prism-info" value="PRISM REFRACTION\n\n- Incoming: White Light\n- Index of Refraction: 1.52\n\nShorter wavelengths (blue/violet) refract at sharper angles than longer wavelengths (red). This results in a full light spectrum." mixin="cyber-text" position="0 0 0.05" scale="0.5 0.5 0.5"></a-text>
+
+                </a-plane>
+            </a-entity>
+
+            <!-- EXPERIMENT C: ORBITAL MECHANICS (SOLAR SYSTEM MODEL) -->
+            <a-entity id="exp-solar-station" position="0 0 -13">
+                <a-box width="5" height="0.4" depth="5" color="#1e293b" material="roughness: 0.4"></a-box>
+                <!-- Orbit Rails -->
+                <a-ring rotation="90 0 0" radius-inner="1.5" radius-outer="1.53" color="#475569" position="0 0.25 0"></a-ring>
+                <a-ring rotation="90 0 0" radius-inner="2.5" radius-outer="2.53" color="#475569" position="0 0.25 0"></a-ring>
+                <a-ring rotation="90 0 0" radius-inner="3.8" radius-outer="3.83" 
+
+color="#475569" position="0 0.25 0"></a-ring>
+
+                <!-- Central Star: Sun -->
+                <a-sphere radius="0.6" color="#f59e0b" material="emissive: #f59e0b; emissiveIntensity: 2" position="0 1.5 0" class="clickable" onclick="triggerSunFlare()">
+                    <a-light type="point" color="#fff" intensity="1.5" distance="10"></a-light>
+                </a-sphere>
+
+                <!-- Planet 1: Mercury -->
+                <a-entity id="orbit-mercury" position="0 1.5 0">
+                    <a-sphere radius="0.12" color="#94a3b8" position="1.5 0 0"></a-sphere>
+                </a-entity>
+
+
+                <!-- Planet 2: Earth & Moon -->
+                <a-entity id="orbit-earth" position="0 1.5 0">
+                    <a-entity position="2.5 0 0">
+                        <a-sphere radius="0.22" color="#0ea5e9"></a-sphere>
+                        <a-sphere radius="0.05" color="#e2e8f0" position="0.4 0.2 0" animation="property: rotation; to: 0 360 0; loop: true; dur: 3000; easing: linear"></a-sphere>
+                    </a-entity>
+                </a-entity>
+
+                <!-- Planet 3: Mars -->
+                <a-entity id="orbit-mars" position="0 1.5 0">
+                    <a-sphere radius="0.18" color="#ef4444" position="3.8 0 0"></a-sphere>
+
+                </a-entity>
+
+                <a-plane width="3" height="1" position="0 3.2 0" rotation="0 0 0" color="#0f172a" material="opacity: 0.9">
+                    <a-text value="GRAVITATIONAL ORBIT SYSTEM\nPlanets travel in elliptical orbits governed by Kepler's laws." mixin="cyber-text" position="0 0 0.05" scale="0.6 0.6 0.6"></a-text>
+                </a-plane>
+            </a-entity>
+
+        </a-entity>
+
+        <!-- ============================================ -->
+        <!-- 3. CHEMISTRY LABORATORY SCENE                -->
+        <!-- 
+
+============================================ -->
+        <a-entity id="chemistry-scene" position="0 0 -200" visible="false">
+            <!-- Room structure -->
+            <a-plane rotation="-90 0 0" width="40" height="40" color="#061210"></a-plane>
+            <a-grid width="40" height="40" color="#10b981" opacity="0.1" position="0 0.01 0"></a-grid>
+            
+            <a-box width="40" height="8" depth="1" position="0 4 -20" color="#022c22">
+                <a-text value="CHEMISTRY SYNTHESIS LABORATORY" position="0 2 0.6" scale="2 2 2" mixin="cyber-text" text="color: #10b981"></a-text>
+            </a-box>
+            <a-box width="1" height="8" 
+
+depth="40" position="-20 4 0" color="#022c22"></a-box>
+            <a-box width="1" height="8" depth="40" position="20 4 0" color="#022c22"></a-box>
+
+            <!-- Experiment Desk (Central) -->
+            <a-entity id="chem-workbench" position="0 0 -6">
+                <a-box width="8" height="0.9" depth="2.5" color="#1e293b" material="roughness: 0.3; metalness: 0.7"></a-box>
+                
+                <!-- Static Lab Utilities -->
+                <a-box width="0.8" height="1.4" depth="0.4" position="-3 0.8 -0.8" color="#334155"></a-box> <!-- Gas Faucet -->
+                <a-cylinder position="-3 1.5 -0.8" radius="0.05" height="0.4" 
+
+color="#cbd5e1" rotation="90 0 0"></a-cylinder>
+
+                <!-- Interactive Chemical Flasks & Reagents -->
+                <!-- Bottle A: Hydrochloric Acid (HCl) -->
+                <a-entity id="chem-bottle-hcl" position="-1.5 0.9 0">
+                    <a-cylinder radius="0.15" height="0.4" color="#ef4444" material="opacity: 0.6; transparent: true" class="clickable" onclick="selectReagent('HCl')"></a-cylinder>
+                    <a-cylinder radius="0.05" height="0.15" position="0 0.25 0" color="#cbd5e1"></a-cylinder>
+                    <a-text value="HCl" position="0 0.1 0.16" scale="0.6 0.6 0.6" mixin="cyber-text"></a-text>
+
+                </a-entity>
+
+                <!-- Bottle B: Sodium Hydroxide (NaOH) -->
+                <a-entity id="chem-bottle-naoh" position="-0.8 0.9 0">
+                    <a-cylinder radius="0.15" height="0.4" color="#3b82f6" material="opacity: 0.6; transparent: true" class="clickable" onclick="selectReagent('NaOH')"></a-cylinder>
+                    <a-cylinder radius="0.05" height="0.15" position="0 0.25 0" color="#cbd5e1"></a-cylinder>
+                    <a-text value="NaOH" position="0 0.1 0.16" scale="0.6 0.6 0.6" mixin="cyber-text" text="color: #3b82f6"></a-text>
+                </a-entity>
+
+                <!-- Central Beaker (The Mixing Reaction Chamber) -->
+                <a-entity id="main-beaker" position="0 0.9 0">
+                    <a-cylinder radius="0.25" height="0.5" color="#f8fafc" material="opacity: 0.3; transparent: true" open-ended="false">
+                        <!-- Liquid Inside Beaker -->
+                        <a-cylinder id="beaker-liquid" radius="0.24" height="0.3" position="0 -0.09 0" color="#e2e8f0" material="opacity: 0.8; transparent: true"></a-cylinder>
+                    </a-cylinder>
+                    <a-text value="Reaction Chamber" position="0 -0.4 0.3" scale="0.5 0.5 0.5" mixin="cyber-text"></a-text>
+                    
+                    <!-- Bubble Particle Generator Structure (Simulates acid boiling/reaction) -->
+
+                    <a-entity id="steam-particles" position="0 0.3 0"></a-entity>
+                </a-entity>
+
+                <!-- EXPERIMENT 2: BUNSEN FLAME SPECTROSCOPY -->
+                <a-entity id="bunsen-burner" position="2 0.9 0">
+                    <!-- Burner base -->
+                    <a-cylinder radius="0.15" height="0.1" color="#475569"></a-cylinder>
+                    <a-cylinder radius="0.03" height="0.4" position="0 0.2 0" color="#94a3b8"></a-cylinder>
+                    <!-- Flame Flame (Responsive color mesh) -->
+                    <a-cone id="bunsen-flame" radius-bottom="0.06" radius-top="0" height="0.3" position="0 0.5 0" color="#3b82f6" material="emissive: 
+
+#3b82f6; emissiveIntensity: 2; opacity: 0.85"></a-cone>
+                    <a-light id="flame-light" type="point" color="#3b82f6" intensity="1.2" distance="3" position="0 0.5 0"></a-light>
+                    <a-text value="Flame Test" position="0 -0.4 0.3" scale="0.5 0.5 0.5" mixin="cyber-text"></a-text>
+                </a-entity>
+
+                <!-- Flame Test Salts Selector -->
+                <a-entity position="3.2 0.9 0">
+                    <a-box width="0.3" height="0.1" depth="0.3" position="-0.4 0 0" color="#22c55e" class="clickable hoverable" onclick="doFlameTest('copper')" hover-scale></a-box>
+                    <a-text value="Cu" position="-0.4 0.12 0" scale="0.5 0.5 0.5" 
+
+mixin="cyber-text"></a-text>
+
+                    <a-box width="0.3" height="0.1" depth="0.3" position="0 0 0" color="#ef4444" class="clickable hoverable" onclick="doFlameTest('strontium')" hover-scale></a-box>
+                    <a-text value="Sr" position="0 0.12 0" scale="0.5 0.5 0.5" mixin="cyber-text"></a-text>
+
+                    <a-box width="0.3" height="0.1" depth="0.3" position="0.4 0 0" color="#f97316" class="clickable hoverable" onclick="doFlameTest('sodium')" hover-scale></a-box>
+                    <a-text value="Na" position="0 0.12 0" scale="0.5 0.5 0.5" mixin="cyber-text"></a-text>
+
+                </a-entity>
+
+                <!-- Floating Hologram Screen -->
+                <a-plane width="3.2" height="1.8" position="0 2.2 1.1" rotation="-15 180 0" color="#022c22" material="opacity: 0.95; border: 1px solid #10b981">
+                    <a-text id="chem-hologram-info" value="CHEMICAL REACTION MONITOR\n\n1. Select a reagent (HCl or NaOH) to load to dropper.\n2. Click the central reaction beaker to mix them.\n3. Observe the thermal & chemical changes." mixin="cyber-text" text="color: #10b981" position="0 0 0.05" scale="0.55 0.55 0.55"></a-text>
+                </a-plane>
+            </a-entity>
+        </a-entity>
+
+        <!-- 
+
+============================================ -->
+        <!-- 4. BIOLOGY LABORATORY SCENE                  -->
+        <!-- ============================================ -->
+        <a-entity id="biology-scene" position="0 0 -300" visible="false">
+            <!-- Room structure -->
+            <a-plane rotation="-90 0 0" width="50" height="50" color="#0c0714"></a-plane>
+            <a-grid width="50" height="50" color="#818cf8" opacity="0.1" position="0 0.01 0"></a-grid>
+            
+            <a-box width="50" height="8" depth="1" position="0 4 -25" color="#1e1b4b">
+                <a-text value="BIOLOGICAL 
+
+IMMERSION SPHERE" position="0 2 0.6" scale="2 2 2" mixin="cyber-text" text="color: #a5b4fc"></a-text>
+            </a-box>
+
+            <!-- SECTION A: THE GIANT BEATING HUMAN HEART CHAMBER (WALK IN EXHIBIT) -->
+            <a-entity id="bi-heart-exhibit" position="-10 0 -8">
+                <!-- Entrance glowing ring to walk inside "Ventricle Simulation" -->
+                <a-ring rotation="-90 0 0" radius-inner="2.8" radius-outer="3" color="#f43f5e" material="emissive: #f43f5e; emissiveIntensity: 1.5; opacity: 0.8" position="0 0.02 0"></a-ring>
+                <a-text value="HUMAN HEART VENTRICLE CORE\n(Step inside)" position="0 2.5 0" scale="0.8 0.8 0.8" mixin="cyber-text"></a-text>
+
+
+                <!-- Heart walls structure (represented by soft glowing translucent curves) -->
+                <a-sphere radius="3.4" material="color: #881337; opacity: 0.25; transparent: true; side: double"></a-sphere>
+                
+                <!-- Internal dynamic valves (interactive flapping boards) -->
+                <a-box id="valve-mitral-left" width="1.5" height="0.1" depth="1" position="-1.5 2 0" rotation="0 0 20" color="#be123c" material="emissive: #be123c; emissiveIntensity: 0.4"></a-box>
+                <a-box id="valve-mitral-right" width="1.5" height="0.1" depth="1" position="1.5 2 0" rotation="0 0 -20" color="#be123c" material="emissive: #be123c; emissiveIntensity: 0.4"></a-box>
+
+
+                <!-- Floating red blood cells (pulsing and flowing) -->
+                <a-entity id="blood-cells-container">
+                    <!-- Populated dynamically via JS loops -->
+                </a-entity>
+                
+                <!-- Label Pin inside structure -->
+                <a-plane width="1.5" height="0.5" position="0 3.2 0" color="#311042">
+                    <a-text value="Bicuspid Valve" mixin="cyber-text" scale="0.6 0.6 0.6" position="0 0 0.05"></a-text>
+                </a-plane>
+            </a-entity>
+
+            <!-- SECTION B: SHRINK TO THE HUMAN CELL SCALE -->
+            <a-entity id="bi-cell-exhibit" 
+
+position="10 0 -8">
+                <!-- Outer Cell Membrane Ring -->
+                <a-ring rotation="-90 0 0" radius-inner="4" radius-outer="4.3" color="#818cf8" material="emissive: #818cf8; emissiveIntensity: 1" position="0 0.02 0"></a-ring>
+                <a-text value="MICRO-CELL MEMBRANE\n(Explore Organelles)" position="0 3.5 0" scale="1 1 1" mixin="cyber-text" text="color: #818cf8"></a-text>
+
+                <!-- 1. The Large Nucleus (Center Organelle) -->
+                <a-sphere id="cell-nucleus" radius="1.2" position="0 1.5 0" color="#4f46e5" material="emissive: #4338ca; emissiveIntensity: 0.8; opacity: 0.7; transparent: true" class="clickable hoverable" 
+
+onclick="inspectOrganelle('nucleus')" hover-scale>
+                    <!-- Core DNA strands -->
+                    <a-torus radius="0.5" radius-tubular="0.05" rotation="45 45 0" color="#a5b4fc" animation="property: rotation; to: 45 405 0; loop: true; dur: 8000; easing: linear"></a-torus>
+                </a-sphere>
+
+                <!-- 2. Mitochondria (The Powerhouse) -->
+                <a-entity id="cell-mitochondria" position="-2.2 0.8 -2" class="clickable hoverable" onclick="inspectOrganelle('mitochondria')" hover-scale>
+                    <a-cylinder radius="0.3" height="0.8" rotation="45 10 45" color="#dc2626" material="opacity: 0.85"></a-cylinder>
+
+                    <a-torus radius="0.2" radius-tubular="0.04" position="0 0.1 0" color="#ef4444"></a-torus>
+                </a-entity>
+
+                <!-- 3. Golgi Apparatus -->
+                <a-entity id="cell-golgi" position="2.2 0.8 -1.5" class="clickable hoverable" onclick="inspectOrganelle('golgi')" hover-scale>
+                    <a-torus radius="0.5" radius-tubular="0.05" arc="180" rotation="0 45 90" color="#eab308"></a-torus>
+                    <a-torus radius="0.4" radius-tubular="0.04" arc="180" position="0 0.2 0" rotation="0 45 90" color="#eab308"></a-torus>
+                </a-entity>
+
+                <!-- 4. Ribosomes (Little dots) -->
+
+                <a-sphere radius="0.06" position="1 0.4 -2.5" color="#10b981"></a-sphere>
+                <a-sphere radius="0.06" position="-1.5 1.8 -1" color="#10b981"></a-sphere>
+                <a-sphere radius="0.06" position="0.5 2.2 1.5" color="#10b981"></a-sphere>
+
+                <a-plane width="2.8" height="1.4" position="0 2.5 2.5" rotation="0 180 0" color="#1e1b4b" material="opacity: 0.95; border: 1px solid #818cf8">
+                    <a-text id="cell-hologram-info" value="CELLULAR COMPARTMENTS\n\nClick on any Organelle (Nucleus, Mitochondria, or Golgi) to view molecular description & details." mixin="cyber-text" text="color: #a5b4fc" position="0 0 0.05" scale="0.55 0.55 
+
+0.55"></a-text>
+                </a-plane>
+            </a-entity>
+        </a-entity>
+
+    </a-scene>
+
+    <!-- INTERACTIVE JAVASCRIPT SYSTEM (State Machine, Simulations, Audio, Speech Synthesis, and Quizzes) -->
+    <script>
+        // Global State & Analytics Variables
+        let activeSector = 'lobby'; // 'lobby', 'physics', 'chemistry', 'biology'
+        let voiceSynthesizer = true;
+        let progressPercent = 0;
+        let visitedSectors = { physics: false, chemistry: false, biology: false };
+        let quizStatus = { physics: false, chemistry: false, biology: false };
+
+        // Real-Time Audio Synthesizer (Web Audio API)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'beep') {
+
+                    osc.frequency.setValueAtTime(880, audioCtx.currentTime); // High pitch beep
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.15);
+                } else if (type === 'success') {
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
+
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.4);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.35);
+
+                } else if (type === 'slide') {
+                    osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.5);
+                    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.5);
+                } else if (type === 'fizz') {
+                    // White noise approximation for chemistry mixing
+                    const bufferSize = audioCtx.sampleRate * 1.5;
+                    const buffer = 
+
+audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+                    const noiseGain = audioCtx.createGain();
+                    noiseGain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                    noiseGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5);
+                    noise.connect(noiseGain);
+                    
+
+noiseGain.connect(audioCtx.destination);
+                    noise.start();
+                }
+            } catch (e) {
+                console.warn("Audio synthesizer encountered an issue:", e);
+            }
+        }
+
+        // Voice Advisor Narrator (Web Speech API)
+        function triggerVoiceGuidance(message) {
+            document.getElementById('advisor-text').innerText = message;
+            if (!voiceSynthesizer) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(message);
+                utterance.rate = 1.05;
+
+                utterance.pitch = 1.1; // Science advisor vibe
+                window.speechSynthesis.speak(utterance);
+            } catch(e) {
+                console.warn("Speech Synthesis issue:", e);
+            }
+        }
+
+        // Initialize voice toggle listener
+        document.getElementById('voice-toggle').addEventListener('click', () => {
+            voiceSynthesizer = !voiceSynthesizer;
+            const btn = document.getElementById('voice-toggle');
+            btn.innerText = voiceSynthesizer ? "Voice ON" : "Voice OFF";
+            if (voiceSynthesizer) {
+                btn.classList.remove('bg-
+
+red-500/10', 'text-red-400');
+                btn.classList.add('bg-sky-500/10', 'text-sky-400');
+                triggerVoiceGuidance("Voice assistance enabled.");
+            } else {
+                btn.classList.add('bg-red-500/10', 'text-red-400');
+                btn.classList.remove('bg-sky-500/10', 'text-sky-400');
+                window.speechSynthesis.cancel();
+            }
+        });
+
+        // ============================================
+        // REAL-TIME STATE TRANSITION CONTROLLER (LOBBY <--> LABS)
+        // ===================================
+
+=========
+        function teleportTo(sector) {
+            playSound('beep');
+            const rig = document.getElementById('rig');
+            const lobby = document.getElementById('lobby-scene');
+            const physics = document.getElementById('physics-scene');
+            const chemistry = document.getElementById('chemistry-scene');
+            const biology = document.getElementById('biology-scene');
+            const controlHud = document.getElementById('exp-control-hud');
+
+            // Set current sector name label
+            document.getElementById('current-sector-lbl').innerText = `SKYLAB $
+
+{sector.toUpperCase()} SECTOR`;
+            activeSector = sector;
+
+            // Reset visibility states
+            lobby.setAttribute('visible', 'false');
+            physics.setAttribute('visible', 'false');
+            chemistry.setAttribute('visible', 'false');
+            biology.setAttribute('visible', 'false');
+            controlHud.classList.add('hidden');
+
+            if (sector === 'lobby') {
+                lobby.setAttribute('visible', 'true');
+                rig.setAttribute('position', '0 0 0');
+                triggerVoiceGuidance("Welcome back to the core lobby of SKYLAB VR. From here, choose a laboratory to examine by walking directly to its main portal.");
+                // Reset slide-open doors
+                resetDoors();
+            } else if (sector === 'physics') {
+
+                physics.setAttribute('visible', 'true');
+                rig.setAttribute('position', '0 0 -100');
+                visitedSectors.physics = true;
+                updateProgress();
+                triggerVoiceGuidance("Welcome to the Physics Observatory. Here we study pendulum kinematics, optical dispersion through a prism, and Kepler's laws of orbit. Select an experiment to begin.");
+                setupPhysicsHud();
+            } else if (sector === 'chemistry') {
+                chemistry.setAttribute('visible', 'true');
+                rig.setAttribute('position', '0 0 -200');
+                visitedSectors.chemistry = true;
+                updateProgress();
+                triggerVoiceGuidance("Welcome to the Chemistry Synthesis Laboratory. At 
+
+your station, interact with reagents like acid and base to discover indicators, or click the salts to test the Bunsen burner spectrograph.");
+                setupChemistryHud();
+            } else if (sector === 'biology') {
+                biology.setAttribute('visible', 'true');
+                rig.setAttribute('position', '0 0 -300');
+                visitedSectors.biology = true;
+                updateProgress();
+                triggerVoiceGuidance("Welcome to the Biology Immersion Sphere. To your left, walk directly inside the giant human heart to examine valves and blood flow. To your right, investigate the organelles of a shrunken cell.");
+                setupBiologyHud();
+            }
+        }
+
+        // Track and Calculate Global Progress Metrics
+        function updateProgress() {
+            let totalTasks = 6; // 3 visits + 3 completed quizzes
+            let completed = 0;
+            if (visitedSectors.physics) completed++;
+            if (visitedSectors.chemistry) completed++;
+            if (visitedSectors.biology) completed++;
+            if (quizStatus.physics) completed++;
+            if (quizStatus.chemistry) completed++;
+            if (quizStatus.biology) completed++;
+
+            progressPercent = Math.round((completed / totalTasks) * 100);
+            
+
+document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+            document.getElementById('progress-text').innerText = `${progressPercent}%`;
+        }
+
+        // Automatic Sliding Door Open Animation upon approach or click
+        function resetDoors() {
+            document.getElementById('door-p-left').setAttribute('position', '-0.6 0 0');
+            document.getElementById('door-p-right').setAttribute('position', '0.6 0 0');
+            document.getElementById('door-c-left').setAttribute('position', '-0.6 0 0');
+            document.getElementById('door-c-right').setAttribute('position', '0.6 0 0');
+            document.getElementById('door-b-left').setAttribute('position', '-0.6 0 0');
+            document.getElementById('door-b-
+
+right').setAttribute('position', '0.6 0 0');
+        }
+
+        AFRAME.registerComponent('door-trigger', {
+            schema: { lab: {type: 'string'} },
+            init: function() {
+                const el = this.el;
+                const lab = this.data.lab;
+                
+                el.addEventListener('click', () => {
+                    this.openAndTeleport(lab);
+                });
+            },
+            openAndTeleport: function(lab) {
+                playSound('slide');
+                const leftPart = document.getElementById(`door-${lab.substring(0,1)}-left`);
+                const rightPart = document.getElementById(`door-$
+
+{lab.substring(0,1)}-right`);
+                
+                // Animate doors opening sideways
+                leftPart.setAttribute('animation', 'property: position; to: -1.8 0 0; dur: 800; easing: easeOutCubic');
+                rightPart.setAttribute('animation', 'property: position; to: 1.8 0 0; dur: 800; easing: easeOutCubic');
+
+                // Perform teleport after 1 second
+                setTimeout(() => {
+                    teleportTo(lab);
+                }, 1000);
+            }
+        });
+
+        // Auto Open doors on WASD collision / proximity
+        
+
+AFRAME.registerComponent('proximity-checker', {
+            tick: function() {
+                const cameraPos = this.el.object3D.position;
+                
+                // Portal locations in standard Lobby frame
+                const portals = [
+                    { lab: 'physics', x: -6, z: -8 },
+                    { lab: 'chemistry', x: 0, z: -8 },
+                    { lab: 'biology', x: 6, z: -8 }
+                ];
+
+                portals.forEach(portal => {
+                    const dx = cameraPos.x - portal.x;
+                    const dz = cameraPos.z - portal.z;
+                    const distance = Math.sqrt(dx*dx + dz*dz);
+
+                    
+                    if (distance < 2.5 && activeSector === 'lobby') {
+                        // Trigger door animation automatically
+                        const leftPart = document.getElementById(`door-${portal.lab.substring(0,1)}-left`);
+                        const rightPart = document.getElementById(`door-${portal.lab.substring(0,1)}-right`);
+                        if (leftPart && leftPart.getAttribute('position').x === -0.6) {
+                            playSound('slide');
+                            leftPart.setAttribute('animation', 'property: position; to: -1.8 0 0; dur: 800; easing: easeOutCubic');
+                            rightPart.setAttribute('animation', 'property: position; to: 1.8 0 0; dur: 800; easing: 
+
+easeOutCubic');
+                            setTimeout(() => {
+                                if (activeSector === 'lobby') teleportTo(portal.lab);
+                            }, 1000);
+                        }
+                    }
+                });
+            }
+        });
+        document.getElementById('camera').setAttribute('proximity-checker', '');
+
+        // Add Hover Visual Enhancements for clickable VR objects
+        AFRAME.registerComponent('hover-scale', {
+            init: function() {
+                const el = this.el;
+                el.addEventListener('mouseenter', 
+
+() => {
+                    el.setAttribute('animation__hover', 'property: scale; to: 1.1 1.1 1.1; dur: 200; easing: easeOutQuad');
+                    document.getElementById('cursor').setAttribute('material', 'color: #10b981');
+                });
+                el.addEventListener('mouseleave', () => {
+                    el.setAttribute('animation__hover', 'property: scale; to: 1 1 1; dur: 200; easing: easeOutQuad');
+                    document.getElementById('cursor').setAttribute('material', 'color: #38bdf8');
+                });
+            }
+        });
+
+
+        // Initialize Door Triggers Manual Click Fallbacks
+        document.querySelector('#door-physics .clickable').setAttribute('door-trigger', 'lab: physics');
+        document.querySelector('#door-chemistry .clickable').setAttribute('door-trigger', 'lab: chemistry');
+        document.querySelector('#door-biology .clickable').setAttribute('door-trigger', 'lab: biology');
+
+
+        // ============================================
+        // A. PHYSICS LAB INTERACTIVE LOGIC
+        // ===================================
+
+=========
+        let pendulumActive = true;
+        let pendulumLength = 1.8;
+        let pendulumGravity = 9.8;
+        let pendulumAngle = 0;
+        let pendulumTime = 0;
+
+        // Mathematical physical ticking loop for natural oscillation
+        AFRAME.registerComponent('pendulum-oscillator', {
+            tick: function(time, timeDelta) {
+                if (!pendulumActive) return;
+                
+                const deltaSec = timeDelta / 1000;
+                pendulumTime += deltaSec;
+                
+                // Theta(t) = ThetaMax * cos(sqrt(g/L) * t)
+                const angularFrequency = 
+
+Math.sqrt(pendulumGravity / pendulumLength);
+                const maxAngle = 35; // Peak swing angle
+                const theta = maxAngle * Math.cos(angularFrequency * pendulumTime);
+                
+                // Set visual A-Frame swing rotation
+                const pivot = document.getElementById('pendulum-pivot');
+                if (pivot) {
+                    pivot.setAttribute('rotation', `0 0 ${theta}`);
+                }
+            }
+        });
+        document.getElementById('pendulum-pivot').setAttribute('pendulum-oscillator', '');
+
+
+        function togglePendulum() {
+            pendulumActive = !pendulumActive;
+            playSound('beep');
+            triggerVoiceGuidance(pendulumActive ? "Pendulum simulation resumed." : "Pendulum simulation paused.");
+        }
+
+        function setupPhysicsHud() {
+            const hud = document.getElementById('exp-control-hud');
+            const title = document.getElementById('exp-hud-title');
+            const actions = document.getElementById('exp-hud-actions');
+            
+            hud.classList.remove('hidden');
+
+            title.innerText = "Physics Lab Controls";
+            actions.innerHTML = `
+                <button onclick="adjustPendulum(1)" class="px-3 py-1 bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold text-xs rounded-lg transition">Len +</button>
+                <button onclick="adjustPendulum(-1)" class="px-3 py-1 bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold text-xs rounded-lg transition">Len -</button>
+                <button onclick="adjustGravity(1)" class="px-3 py-1 bg-indigo-500 hover:bg-indigo-600 text-slate-950 font-bold text-xs rounded-lg transition">Grav +</button>
+                <button onclick="adjustGravity(-1)" class="px-3 py-1 bg-indigo-500 hover:bg-indigo-600 text-slate-950 font-bold text-xs rounded-lg 
+
+transition">Grav -</button>
+                <button onclick="openQuiz('physics')" class="px-3 py-1 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs rounded-lg transition">Take Sector Quiz</button>
+            `;
+        }
+
+        function adjustPendulum(direction) {
+            playSound('beep');
+            pendulumLength = Math.max(0.5, Math.min(3.0, pendulumLength + direction * 0.3));
+            pendulumLength = parseFloat(pendulumLength.toFixed(1));
+            
+            // Adjust visual string length
+            const stringEl = document.getElementById('pendulum-string');
+
+            const bobEl = document.getElementById('pendulum-bob');
+            stringEl.setAttribute('height', pendulumLength);
+            stringEl.setAttribute('position', `0 -${pendulumLength/2} 0`);
+            bobEl.setAttribute('position', `0 -${pendulumLength} 0`);
+
+            updatePendulumHologram();
+            triggerVoiceGuidance(`Pendulum length adjusted to ${pendulumLength} meters. Observe that longer pendulums oscillate with a slower period.`);
+        }
+
+        function adjustGravity(direction) {
+            playSound('beep');
+            pendulumGravity = Math.max(1.6, Math.min(25.0, pendulumGravity + 
+
+direction * 2));
+            pendulumGravity = parseFloat(pendulumGravity.toFixed(1));
+            updatePendulumHologram();
+            triggerVoiceGuidance(`Gravity adjusted to ${pendulumGravity} meters per second squared. High gravity increases the speed of harmonic oscillations.`);
+        }
+
+        function updatePendulumHologram() {
+            const info = document.getElementById('pendulum-info');
+            info.setAttribute('value', `PENDULUM SYSTEM\n\n- Mass: 1.0kg\n- Length: ${pendulumLength}m\n- Gravity: ${pendulumGravity}m/s2\n\nOscillation depends solely on length and gravity. Adjust values with HUD below.`);
+        }
+
+
+        // Interactive Prism control
+        let prismPowerOn = true;
+        function cyclePrismPower() {
+            playSound('beep');
+            prismPowerOn = !prismPowerOn;
+            const whiteBeam = document.getElementById('prism-beam-white');
+            const rainbowRays = document.querySelectorAll('.rainbow-ray');
+            
+            whiteBeam.setAttribute('visible', prismPowerOn ? 'true' : 'false');
+            rainbowRays.forEach(ray => {
+                ray.setAttribute('visible', prismPowerOn ? 'true' : 'false');
+            });
+            
+            triggerVoiceGuidance(prismPowerOn ? 
+
+"Prism light dispersion active." : "Light source powered off.");
+        }
+
+        // Kepler's Solar System Orbit component
+        AFRAME.registerComponent('orbit-anim', {
+            schema: { speed: {type: 'number', default: 1} },
+            tick: function(time, timeDelta) {
+                const rotation = this.el.getAttribute('rotation') || {x: 0, y: 0, z: 0};
+                rotation.y += this.data.speed * (timeDelta / 100);
+                this.el.setAttribute('rotation', rotation);
+            }
+        });
+        document.getElementById('orbit-
+
+mercury').setAttribute('orbit-anim', 'speed: 0.8');
+        document.getElementById('orbit-earth').setAttribute('orbit-anim', 'speed: 0.4');
+        document.getElementById('orbit-mars').setAttribute('orbit-anim', 'speed: 0.25');
+
+        function triggerSunFlare() {
+            playSound('success');
+            triggerVoiceGuidance("Sun flare triggered. Thermonuclear fusion generates immense radiant energy propelling the solar wind.");
+        }
+
+
+        // ============================================
+
+        // B. CHEMISTRY LAB INTERACTIVE LOGIC
+        // ============================================
+        let selectedReagent = null;
+        let mixedBeakerState = 'empty'; // 'empty', 'HCl', 'NaOH', 'neutralized'
+        let currentBeakerTemp = 25;
+
+        function setupChemistryHud() {
+            const hud = document.getElementById('exp-control-hud');
+            const title = document.getElementById('exp-hud-title');
+            const actions = document.getElementById('exp-hud-actions');
+            
+            hud.classList.remove('hidden');
+
+            title.innerText = "Chemistry Workbench";
+            actions.innerHTML = `
+                <button onclick="resetBeaker()" class="px-3 py-1 bg-rose-500 hover:bg-rose-600 text-slate-950 font-bold text-xs rounded-lg transition">Clean Beaker</button>
+                <button onclick="openQuiz('chemistry')" class="px-3 py-1 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs rounded-lg transition">Take Sector Quiz</button>
+            `;
+        }
+
+        function selectReagent(name) {
+            playSound('beep');
+            selectedReagent = name;
+            triggerVoiceGuidance(`Dropper 
+
+loaded with ${name}. Click the central beaker reaction chamber to add it.`);
+        }
+
+        // Clicking the main Reaction Chamber Beaker
+        document.getElementById('main-beaker').addEventListener('click', () => {
+            if (!selectedReagent) {
+                triggerVoiceGuidance("Please click one of the dropper bottles first to load a chemical reagent.");
+                playSound('error');
+                return;
+            }
+
+            const liquid = document.getElementById('beaker-liquid');
+            
+            if (mixedBeakerState === 'empty') {
+                playSound('slide');
+
+                mixedBeakerState = selectedReagent;
+                if (selectedReagent === 'HCl') {
+                    liquid.setAttribute('color', '#ef4444'); // Acidic red
+                    triggerVoiceGuidance("Added Hydrochloric Acid (HCl). The beaker contains high-concentration hydronium ions. Let's add Sodium Hydroxide next.");
+                } else {
+                    liquid.setAttribute('color', '#3b82f6'); // Basic blue
+                    triggerVoiceGuidance("Added Sodium Hydroxide (NaOH). The solution is basic with a high pH. Let's add Hydrochloric Acid next.");
+                }
+                updateChemHologram();
+            } else if (mixedBeakerState !== 'neutralized' && mixedBeakerState !== selectedReagent) {
+
+                // Chemical reaction triggers
+                playSound('fizz');
+                mixedBeakerState = 'neutralized';
+                liquid.setAttribute('color', '#10b981'); // Neutralized light green indicator
+                currentBeakerTemp = 82; // Exothermic spike
+
+                // Generate reaction steam particles
+                generateSteam();
+
+                triggerVoiceGuidance("Reaction Complete! Exothermic Neutralization reaction between Hydrochloric Acid and Sodium Hydroxide occurs. It produces safe table salt water, steam, and intense heat.");
+                updateChemHologram();
+            } else {
+
+                triggerVoiceGuidance("The beaker is already saturated. Click Clean Beaker in the HUD to try again.");
+                playSound('error');
+            }
+            selectedReagent = null; // Consume dropper
+        });
+
+        function generateSteam() {
+            const steamContainer = document.getElementById('steam-particles');
+            steamContainer.innerHTML = ''; // reset
+            for (let i = 0; i < 15; i++) {
+                const steam = document.createElement('a-sphere');
+                const x = (Math.random() - 0.5) * 0.3;
+                const z = (Math.random() - 0.5) * 
+
+0.3;
+                steam.setAttribute('position', `${x} 0.1 ${z}`);
+                steam.setAttribute('radius', '0.04');
+                steam.setAttribute('color', '#e2e8f0');
+                steam.setAttribute('material', 'opacity: 0.6; transparent: true');
+                
+                // Animate upwards floating & fading
+                const destY = 1.0 + Math.random();
+                steam.setAttribute('animation', `property: position; to: ${x} ${destY} ${z}; dur: 1500; easing: easeOutQuad; loop: false`);
+                steam.setAttribute('animation__scale', 'property: scale; to: 2 2 2; dur: 1500; easing: easeOutQuad');
+
+                steam.setAttribute('animation__opacity', 'property: material.opacity; to: 0; dur: 1500; easing: easeOutQuad');
+
+                steamContainer.appendChild(steam);
+            }
+        }
+
+        function resetBeaker() {
+            playSound('beep');
+            mixedBeakerState = 'empty';
+            currentBeakerTemp = 25;
+            document.getElementById('beaker-liquid').setAttribute('color', '#e2e8f0');
+            document.getElementById('steam-particles').innerHTML = '';
+            updateChemHologram();
+            triggerVoiceGuidance("Reaction chamber washed and reset. Ready for next 
+
+trial.");
+        }
+
+        function updateChemHologram() {
+            let desc = "";
+            if (mixedBeakerState === 'empty') {
+                desc = "1. Select a reagent (HCl or NaOH) to load to dropper.\n2. Click the central reaction beaker to mix them.\n3. Observe the thermal & chemical changes.";
+            } else if (mixedBeakerState === 'HCl') {
+                desc = `REAGENT PREVIEW:\n\n- Active Solution: Hydrochloric Acid (HCl)\n- Temperature: ${currentBeakerTemp}°C\n- pH Value: 1.0 (Highly Acidic)`;
+            } else if (mixedBeakerState === 'NaOH') {
+                desc = `REAGENT PREVIEW:\n\n- Active Solution: Sodium Hydroxide (NaOH)\n- Temperature: ${currentBeakerTemp}
+
+°C\n- pH Value: 14.0 (Highly Basic)`;
+            } else if (mixedBeakerState === 'neutralized') {
+                desc = `REACTION REPORT:\n\n- Equation: HCl + NaOH -> NaCl + H2O\n- Temperature Spike: ${currentBeakerTemp}°C\n- pH Value: 7.0 (Neutralized Saline)`;
+            }
+            document.getElementById('chem-hologram-info').setAttribute('value', `CHEMICAL REACTION MONITOR\n\n${desc}`);
+        }
+
+        // Bunsen Flame Spectroscopy
+        function doFlameTest(element) {
+            playSound('success');
+            const flame = document.getElementById('bunsen-flame');
+            const light = document.getElementById('flame-light');
+
+            
+            if (element === 'copper') {
+                flame.setAttribute('color', '#10b981'); // Emerald Green
+                light.setAttribute('color', '#10b981');
+                triggerVoiceGuidance("Copper ions produce a stunning emerald-green flame spectrum due to electron excitation.");
+            } else if (element === 'strontium') {
+                flame.setAttribute('color', '#ef4444'); // Crimson Red
+                light.setAttribute('color', '#ef4444');
+                triggerVoiceGuidance("Strontium emits a highly recognizable deep crimson-red wavelength under active combustion.");
+            } else if (element === 'sodium') {
+                flame.setAttribute('color', '#f97316'); // Bright Yellow/Orange
+
+                light.setAttribute('color', '#f97316');
+                triggerVoiceGuidance("Sodium creates an intense golden-yellow flame, a highly common laboratory indicator.");
+            }
+        }
+
+
+        // ============================================
+        // C. BIOLOGY LAB INTERACTIVE LOGIC
+        // ============================================
+        function setupBiologyHud() {
+            const hud = document.getElementById('exp-control-hud');
+
+            const title = document.getElementById('exp-hud-title');
+            const actions = document.getElementById('exp-hud-actions');
+            
+            hud.classList.remove('hidden');
+            title.innerText = "Biology Immersion controls";
+            actions.innerHTML = `
+                <button onclick="triggerHeartbeat()" class="px-3 py-1 bg-rose-500 hover:bg-rose-600 text-slate-950 font-bold text-xs rounded-lg transition">Trigger Heartbeat</button>
+                <button onclick="openQuiz('biology')" class="px-3 py-1 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs rounded-lg transition">Take Sector Quiz</button>
+            `;
+
+        }
+
+        // Setup dynamic flowing blood cells inside the Heart model
+        function initBloodFlow() {
+            const container = document.getElementById('blood-cells-container');
+            container.innerHTML = '';
+            for (let i = 0; i < 20; i++) {
+                const cell = document.createElement('a-sphere');
+                const startX = (Math.random() - 0.5) * 4;
+                const startY = 0.5 + Math.random() * 3;
+                const startZ = (Math.random() - 0.5) * 4;
+
+                cell.setAttribute('position', `${startX} ${startY} ${startZ}`);
+
+                cell.setAttribute('radius', '0.08');
+                cell.setAttribute('color', '#f43f5e'); // Erythrocyte red
+                cell.setAttribute('material', 'roughness: 0.3');
+                
+                // Animate circular-like heart pumping flow
+                const endY = startY + (Math.random() - 0.5) * 1.5;
+                const endZ = startZ - 5; // flow through ventricular tract
+                cell.setAttribute('animation', `property: position; to: ${startX} ${endY} ${endZ}; dur: ${3000 + Math.random()*2000}; loop: true; easing: linear`);
+                
+                container.appendChild(cell);
+            }
+        }
+
+        initBloodFlow();
+
+        function triggerHeartbeat() {
+            playSound('slide');
+            const leftV = document.getElementById('valve-mitral-left');
+            const rightV = document.getElementById('valve-mitral-right');
+            
+            // Animate mechanical valve opening/flapping sequence
+            leftV.setAttribute('animation', 'property: rotation; to: 0 0 50; dur: 350; dir: alternate; loop: 2; easing: easeInOutSine');
+            rightV.setAttribute('animation', 'property: rotation; to: 0 0 -50; dur: 350; dir: alternate; loop: 2; easing: easeInOutSine');
+
+            triggerVoiceGuidance("Left ventricle 
+
+contracting. The bicuspid mitral valves open to push oxygenated blood from the left atrium into the aorta.");
+        }
+
+        // Cell Organelle inspector
+        function inspectOrganelle(type) {
+            playSound('success');
+            const info = document.getElementById('cell-hologram-info');
+            
+            if (type === 'nucleus') {
+                info.setAttribute('value', "ORGANELLE INVENTORY: NUCLEUS\n\n- Function: Gene storage & control center.\n- Contains: Deoxyribonucleic Acid (DNA).\n- Process: Directs synthesis of proteins & ribosome transcription.");
+                triggerVoiceGuidance("You've selected the Nucleus. This is the genetic 
+
+library of the cell, protecting double-helix DNA strands and orchestrating cell-wide protein transcription.");
+            } else if (type === 'mitochondria') {
+                info.setAttribute('value', "ORGANELLE INVENTORY: MITOCHONDRIA\n\n- Function: Cellular Respiration / ATP.\n- Process: Converts glucose & oxygen to chemical energy.\n- Trivia: Known as the powerhouse of the cell.");
+                triggerVoiceGuidance("Mitochondria located. Using aerobic respiration, this organelle converts glucose into ATP, supplying critical chemical energy to maintain cell life.");
+            } else if (type === 'golgi') {
+                info.setAttribute('value', "ORGANELLE INVENTORY: GOLGI APPARATUS\n\n- Function: Sorting & 
+
+packaging center.\n- Process: Receives proteins from ER, packages them into lipid vesicles.\n- Target: Intracellular or extracellular delivery.");
+                triggerVoiceGuidance("Golgi apparatus. It processes, packages, and tags macro-molecules with chemical flags to direct intercellular logistics.");
+            }
+        }
+
+
+        // ============================================
+        // D. KNOWLEDGE CHECK & SECTOR QUIZ DATABASE
+        // ============================================
+        const quizDatabase = {
+
+            physics: {
+                question: "Which of the following factors dictates the period of oscillation of a simple gravity pendulum?",
+                options: [
+                    { text: "A. String length only", correct: false },
+                    { text: "B. Mass of the hanging bob", correct: false },
+                    { text: "C. Both string length and gravitational acceleration", correct: true },
+                    { text: "D. The starting angle of release only", correct: false }
+                ]
+            },
+            chemistry: {
+                question: "What products are generated when Hydrochloric Acid (HCl) is fully neutralized by Sodium Hydroxide (NaOH)?",
+                options: [
+
+                    { text: "A. Chlorine gas and oxygen", correct: false },
+                    { text: "B. Sodium Chloride (salt) and Water", correct: true },
+                    { text: "C. Hydrogen peroxide and gas", correct: false },
+                    { text: "D. Basic precipitate ions", correct: false }
+                ]
+            },
+            biology: {
+                question: "Which organelle is chemically responsible for synthesizing ATP using organic cellular respiration?",
+                options: [
+                    { text: "A. Nucleus", correct: false },
+                    { text: "B. Golgi Apparatus", correct: false },
+                    { text: "C. Ribosomes", correct: false },
+
+                    { text: "D. Mitochondria", correct: true }
+                ]
+            }
+        };
+
+        let currentActiveQuizSector = null;
+
+        function openQuiz(sector) {
+            playSound('beep');
+            currentActiveQuizSector = sector;
+            const data = quizDatabase[sector];
+            
+            document.getElementById('quiz-question').innerText = data.question;
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = ''; // reset
+            document.getElementById('quiz-feedback').innerText = '';
+
+
+            data.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-sky-500/50 transition duration-200 font-semibold";
+                btn.innerText = opt.text;
+                btn.onclick = () => checkQuizAnswer(opt.correct, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('quiz-modal').classList.remove('hidden');
+        }
+
+        function checkQuizAnswer(correct, buttonElement) {
+            if (correct) {
+                playSound('success');
+                buttonElement.className = "w-full text-left p-3 rounded-lg bg-emerald-950 border border-emerald-500 text-emerald-300 font-semibold";
+                document.getElementById('quiz-feedback').innerText = "Excellent! Correct Answer.";
+                triggerVoiceGuidance("Correct answer! You have successfully mastered this laboratory's core concept.");
+                
+                // Track quiz score completion status
+                quizStatus[currentActiveQuizSector] = true;
+                updateProgress();
+
+                // Auto-close modal shortly
+                setTimeout(() => {
+                    document.getElementById('quiz-modal').classList.add('hidden');
+                }, 2000);
+            } else {
+                playSound('error');
+                buttonElement.className = "w-full text-left p-3 rounded-lg bg-rose-950 border border-rose-500 text-rose-300 font-semibold";
+                document.getElementById('quiz-feedback').innerText = "Incorrect. Review the holograms and try again!";
+                triggerVoiceGuidance("Not quite correct. Let's re-examine our lab instruments and review the chemical or physical rules.");
+            }
+        }
+
+
+        // Close/Skip quiz button
+        document.getElementById('quiz-close').addEventListener('click', () => {
+            playSound('beep');
+            document.getElementById('quiz-modal').classList.add('hidden');
+        });
+
+    </script>
+</body>
+</html>
